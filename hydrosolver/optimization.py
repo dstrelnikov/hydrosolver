@@ -39,17 +39,7 @@ import numpy as np
 from . import composition
 
 
-parser = argparse.ArgumentParser()
-parser.add_argument(
-        '--log-level',
-        default=40,
-        type=lambda value: int(value),
-    )
-args = parser.parse_args()
-
-
 logger = logging.getLogger(__name__)
-logging.basicConfig(level=args.log_level, handlers=[logging.StreamHandler()])
 
 
 class DescendLoopException(Exception):
@@ -212,8 +202,8 @@ def projected_gradient_descent(
 
                 point_trial = point.spawn(x_trial)
 
-                # check if Armijo condition is satisfied, reduce the step otherwise
-                if point_trial.cost < point.cost - sigma * step * point.grad_norm2:
+                # check if Armijo condition along the projection arc is satisfied, reduce the step otherwise
+                if point_trial.cost < point.cost - sigma * np.dot(point.grad, point.x - x_trial):
                     break
                 
                 logger.info(f"{i:3}.{j:<2}{step:15.7e}{point_trial.cost:15.7e}{13*'-':>15}")
@@ -221,7 +211,7 @@ def projected_gradient_descent(
                 step *= beta
 
             # after a successful iteration adjust the step size for the next iteration
-            if step_prediction:
+            if step_prediction and point_trial.grad_norm2 > 0:
                 step *= point.grad_norm2 / point_trial.grad_norm2
             if j==0:
                 step /= beta
@@ -271,4 +261,15 @@ def optimize(solution_init, composition_target, weights=None):
         )
     descent = projected_gradient_descent(optimization_problem)
 
-    return solution_init.spawn(descent[-1].x) 
+    return solution_init.spawn(descent[-1].x)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+            '--log-level',
+            default=40,
+            type=lambda value: int(value),
+        )
+    args = parser.parse_args()
+    logging.basicConfig(level=args.log_level, handlers=[logging.StreamHandler()])

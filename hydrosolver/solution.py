@@ -25,7 +25,7 @@ class Solution:
                 'The compositions length does not match the formulation length.')
 
         self.compositions = compositions
-        self.formulation = np.array(formulation)
+        self.formulation = np.array(formulation, dtype=float)
 
     @classmethod
     def dissolve(cls, mass, water, compositions_, formulation_=None):
@@ -47,8 +47,13 @@ class Solution:
 
         compositions = compositions_ + [water]
         if formulation_ is None:
-            formulation_ = np.zeros(len(compositions_))
-        formulation = np.concatenate((formulation_, [mass - sum(formulation_)]))
+            formulation_ = np.zeros(len(compositions_), dtype=float)
+        water_mass = mass - sum(formulation_)
+        if water_mass < -1e-12:
+            raise ValueError(
+                f'Total mass ({mass}) is less than sum of solute masses ({sum(formulation_)}).')
+        water_mass = max(float(water_mass), 0.0)
+        formulation = np.concatenate((formulation_, [water_mass]))
         return cls(compositions, formulation)
 
     def __add__(self, other):
@@ -176,7 +181,11 @@ class Solution:
                 The index of the composition which will be used for alignment.
 
         '''
-        self.formulation[index] += mass - self.mass
+        new_amount = self.formulation[index] + (mass - self.mass)
+        if new_amount < -1e-12:
+            raise ValueError(
+                f'Alignment would produce a negative amount ({new_amount}) at index {index}.')
+        self.formulation[index] = max(float(new_amount), 0.0)
 
     def merge(self, other):
         '''Creates a new solution by merging another solution into the current

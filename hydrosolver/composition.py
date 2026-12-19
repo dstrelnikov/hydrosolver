@@ -41,11 +41,21 @@ class Composition:
         '''Creates a new Composition from a dict.'''
 
         name, nutrients_dict = tuple(composition_dict.items())[0]
+        flat_nutrients = {}
+
+        def _flatten(mapping):
+            for key, value in mapping.items():
+                if isinstance(value, dict):
+                    _flatten(value)
+                else:
+                    flat_nutrients[key] = value
+
+        _flatten(nutrients_dict or {})
         vector = np.zeros(len(nutrients_stencil))
 
         for i, nutrient in enumerate(nutrients_stencil):
-            if nutrient in nutrients_dict:
-                vector[i] = nutrients_dict[nutrient]
+            if nutrient in flat_nutrients:
+                vector[i] = flat_nutrients[nutrient]
 
         return cls(name, vector)
 
